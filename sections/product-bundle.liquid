@@ -744,20 +744,34 @@
     letter-spacing: 0.02em;
   }
 
-  /* The price before the bundle saving: softer than the price, with a
-     full-strength slash across it in place of the font's thin line. */
-  .product-bundle__compare {
+  /* The price before the bundle saving, under the title and in the sticky
+     Add to cart bar (rendered inside this section; the bar's own snippet,
+     shared with the product page and the duo, keeps its plain line):
+     softer than the price, with a full-strength slash across it in place
+     of the font's thin line. */
+  .product-bundle__compare,
+  .product-bundle .sticky-atc__compare {
     --compare-slash: 2px;
     --compare-slash-angle: -10deg;
 
     position: relative;
     color: color-mix(in srgb, var(--color-foreground) 70%, transparent);
-    font-size: 16px;
     font-weight: 500;
     text-decoration: none;
   }
 
-  .product-bundle__compare::after {
+  .product-bundle__compare {
+    font-size: 16px;
+  }
+
+  /* The bar's price sits in a line of text: a box the slash can span. A
+     hidden one (no saving) stays hidden. */
+  .product-bundle .sticky-atc__compare:not([hidden]) {
+    display: inline-block;
+  }
+
+  .product-bundle__compare::after,
+  .product-bundle .sticky-atc__compare::after {
     content: '';
     position: absolute;
     top: 50%;
@@ -771,11 +785,13 @@
 
   /* High contrast modes drop backgrounds, so the slash goes back to the font's line. */
   @media (forced-colors: active) {
-    .product-bundle__compare {
+    .product-bundle__compare,
+    .product-bundle .sticky-atc__compare {
       text-decoration: line-through;
     }
 
-    .product-bundle__compare::after {
+    .product-bundle__compare::after,
+    .product-bundle .sticky-atc__compare::after {
       display: none;
     }
   }
@@ -949,10 +965,13 @@
       font-size: 16px;
     }
 
-    .product-bundle__compare {
+    .product-bundle__compare,
+    .product-bundle .sticky-atc__compare {
       --compare-slash: 1.5px;
       --compare-slash-angle: -8deg;
+    }
 
+    .product-bundle__compare {
       font-size: 14px;
     }
 
