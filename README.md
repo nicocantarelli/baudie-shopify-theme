@@ -226,7 +226,7 @@ Custom product metafields used throughout the theme. All live under the `custom`
 
 | Key | Purpose |
 |---|---|
-| `bundle_upsell_text` / `bundle_upsell_product` | The pink bundle banner under the PDP's Add to cart, shown when both are set (the wipes link to their 3-pack). The products picked in the Product section's **Show the banner on** (the six scents) fall back to its **Default bundle** and **Default banner text** (the Bundle of 3), so on those these only override. `[price]` and `[saving]` in the text show the bundle's price and what it saves over three of the product |
+| `bundle_upsell_text` / `bundle_upsell_product` | The pink bundle banner under the PDP's Add to cart, shown when both are set (the wipes link to their 3-pack). `[price]` and `[saving]` in the text show the bundle's price and what it saves over three of the product. The products picked in the Product section's **Show the Bundle and save card on** (the six scents) instead get its **Default bundle** (the Bundle of 3) on a Bundle and save card under the buy card, like Pair it with, as does a product whose `bundle_upsell_product` names the Default bundle |
 | `bundle_companion` | Fixed bundle component (e.g. the duo's Cotton Dry Wipes) shown on the bundle's cart line, since Simple Bundles doesn't put it on the line itself |
 
 ### Upsell system

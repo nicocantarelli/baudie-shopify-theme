@@ -35,17 +35,23 @@
   assign bundle_upsell_product = product.metafields.custom.bundle_upsell_product.value
 
   comment
-    The bundle banner's text and bundle: the product's bundle_upsell_text and
-    bundle_upsell_product metafields, or else, on the products picked in
-    "Show the banner on", the section's default text and bundle.
+    The bundle upsell. A product's bundle_upsell_text and bundle_upsell_product
+    metafields give it the pink banner under Add to cart (the wipes' 3-pack).
+    The products picked in "Show the Bundle and save card on" (the scents)
+    get the section's Default bundle (the Bundle of 3) instead, on a card
+    under the buy card like "Pair it with"; so does a product whose
+    metafield names the Default bundle.
   endcomment
   for item in section.settings.bundle_upsell_products
     if item.id == product.id
-      assign bundle_upsell_text = bundle_upsell_text | default: section.settings.bundle_upsell_default_text
       assign bundle_upsell_product = bundle_upsell_product | default: section.settings.bundle_upsell_default_product
       break
     endif
   endfor
+  assign bundle_card = false
+  if bundle_upsell_product != blank and bundle_upsell_product.id == section.settings.bundle_upsell_default_product.id
+    assign bundle_card = true
+  endif
 
   comment
     Title, as in the design: the brand above, and on a scent's page the
@@ -392,7 +398,9 @@
 
           assign has_bundle_upsell = false
           if bundle_upsell_text != blank and bundle_upsell_product != blank
-            assign has_bundle_upsell = true
+            unless bundle_card
+              assign has_bundle_upsell = true
+            endunless
           endif
         -%}
 
@@ -526,20 +534,9 @@
             text to its longest line: about 0.82em for each letter or figure
             and 0.26em for each space, in the banner's font. On desktop it
             wraps like the wipes banner.
-
-            A banner to the default bundle shows the section's Default banner
-            picture when one is picked (the Bundle of 3's card picture: the
-            bottles in the middle of a taller, see-through picture), in the
-            middle of the banner, cropped to the bottles, rather than standing
-            on its bottom edge like the bundle's own picture.
           {%- endcomment -%}
           {%- liquid
             assign upsell_image = bundle_upsell_product.metafields.custom.card_image | default: bundle_upsell_product.featured_image
-            assign upsell_image_class = 'product-main__bundle-upsell-image'
-            if section.settings.bundle_upsell_default_image != blank and bundle_upsell_product.id == section.settings.bundle_upsell_default_product.id
-              assign upsell_image = section.settings.bundle_upsell_default_image
-              assign upsell_image_class = 'product-main__bundle-upsell-image product-main__bundle-upsell-image--centered'
-            endif
             assign upsell_text = bundle_upsell_text | strip
             assign upsell_lines = upsell_text | split: ' - '
 
@@ -593,7 +590,7 @@
                 screens (the width attribute alone limits the sizes to 124px).
               {%- endcomment -%}
               {{ upsell_image | image_url: width: 372 | image_tag:
-                class: upsell_image_class,
+                class: 'product-main__bundle-upsell-image',
                 loading: 'lazy',
                 alt: '',
                 width: 124,
@@ -785,6 +782,64 @@
               </button>
             </div>
           {% endform %}
+        </div>
+      {%- endif -%}
+
+      {%- if bundle_card -%}
+        {%- comment -%}
+          "Bundle and save": the Default bundle (the Bundle of 3) on a card
+          like "Pair it with" (the same classes), under the buy card. It has
+          the bundle's picture, its title, a line about it and a button to its
+          page, where the shopper picks the scents. In the line and the button,
+          [price] is the bundle's price and [saving] what it saves over three
+          of this product, both from the live prices of the shopper's market;
+          a line with [saving] is left out when there's no saving.
+        {%- endcomment -%}
+        {%- liquid
+          assign bundle_card_price = bundle_upsell_product.selected_or_first_available_variant.price
+          assign bundle_card_saving = current_variant.price | times: 3 | minus: bundle_card_price
+          assign bundle_card_price_text = bundle_card_price | money_without_trailing_zeros
+          assign bundle_card_saving_text = bundle_card_saving | money_without_trailing_zeros
+
+          assign bundle_card_text = section.settings.bundle_card_text | escape
+          if bundle_card_saving <= 0 and bundle_card_text contains '[saving]'
+            assign bundle_card_text = ''
+          endif
+          assign bundle_card_text = bundle_card_text | replace: '[price]', bundle_card_price_text | replace: '[saving]', bundle_card_saving_text
+
+          assign bundle_card_button = section.settings.bundle_card_button | default: bundle_upsell_product.title | escape
+          assign bundle_card_button = bundle_card_button | replace: '[price]', bundle_card_price_text | replace: '[saving]', bundle_card_saving_text
+
+          assign bundle_card_image = section.settings.bundle_upsell_default_image | default: bundle_upsell_product.metafields.custom.card_image | default: bundle_upsell_product.featured_image
+        -%}
+        <div class="product-main__pair product-main__bundle-card{% if pair_count > 0 %} product-main__bundle-card--below-pair{% endif %}{% if bundle_card_image == blank %} product-main__bundle-card--no-image{% endif %}">
+          {%- if section.settings.bundle_card_heading != blank -%}
+            <p class="product-main__pair-tab">{{ section.settings.bundle_card_heading | escape }}</p>
+          {%- endif -%}
+          <div class="product-main__pair-form">
+            {%- if bundle_card_image != blank -%}
+              <div class="product-main__pair-media">
+                <span class="product-main__pair-img">
+                  {{ bundle_card_image | image_url: width: 480 | image_tag:
+                    loading: 'lazy',
+                    alt: bundle_upsell_product.title,
+                    sizes: '160px'
+                  }}
+                </span>
+              </div>
+            {%- endif -%}
+            <div class="product-main__pair-content">
+              <div class="product-main__pair-intro">
+                <h2 class="product-main__pair-title">{{ bundle_upsell_product.title | escape }}</h2>
+                {%- if bundle_card_text != blank -%}
+                  <p class="product-main__pair-text">{{ bundle_card_text }}</p>
+                {%- endif -%}
+              </div>
+              <a href="{{ bundle_upsell_product.url }}" class="button product-main__button product-main__pair-button">
+                {{- bundle_card_button -}}
+              </a>
+            </div>
+          </div>
         </div>
       {%- endif -%}
     </div>
@@ -1625,21 +1680,6 @@
     object-position: bottom center;
   }
 
-  /* The Default banner picture: in the banner's middle, with the same room
-     above and below, cropped to the 124:108 shape of the picture's column
-     (which holds the Bundle of 3's bottles). It narrows to fit the column
-     on small phones. */
-  .product-main__bundle-upsell-image.product-main__bundle-upsell-image--centered {
-    align-self: center;
-    justify-self: center;
-    width: auto;
-    max-width: 100%;
-    height: 84%;
-    aspect-ratio: 124 / 108;
-    object-fit: cover;
-    object-position: center;
-  }
-
   .product-main__bundle-upsell-text {
     display: flex;
     flex-direction: column;
@@ -1783,6 +1823,28 @@
   .product-main__pair .product-main__button {
     flex: none;
     width: 100%;
+  }
+
+  /* "Bundle and save": the Default bundle on a "Pair it with" card, with a
+     link to the bundle where the form would be. On a page with both cards
+     it comes under "Pair it with". */
+  .product-main__bundle-card--below-pair {
+    grid-row: 4;
+  }
+
+  /* The bundle's picture (the Bundle of 3's card picture: the bottles in the
+     middle of a taller, see-through picture), cropped to the bottles. */
+  .product-main__bundle-card .product-main__pair-media {
+    height: auto;
+    aspect-ratio: 124 / 108;
+  }
+
+  .product-main__bundle-card .product-main__pair-img img {
+    object-fit: cover;
+  }
+
+  .product-main__bundle-card--no-image .product-main__pair-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* --- Accordions --- */
@@ -2637,10 +2699,23 @@
     },
     {
       "type": "text",
-      "id": "bundle_upsell_default_text",
-      "label": "t:sections.product.bundle_upsell_default_text",
-      "info": "t:sections.product.bundle_upsell_default_text_info",
-      "default": "Bundle & save [saving] - Shop 3 for [price]"
+      "id": "bundle_card_heading",
+      "label": "t:sections.product.bundle_card_heading",
+      "default": "Bundle and save"
+    },
+    {
+      "type": "text",
+      "id": "bundle_card_text",
+      "label": "t:sections.product.bundle_card_text",
+      "info": "t:sections.product.bundle_card_text_info",
+      "default": "Mix any 3 scents and save [saving]."
+    },
+    {
+      "type": "text",
+      "id": "bundle_card_button",
+      "label": "t:sections.product.bundle_card_button",
+      "info": "t:sections.product.bundle_card_button_info",
+      "default": "Shop 3 for [price]"
     },
     {
       "type": "product_list",
