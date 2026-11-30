@@ -5174,7 +5174,14 @@ class Sidecart {
       // 4. Safety net: a gift must be free. One that isn't (the discount is
       // switched off, a VIP code doesn't cover that product, ...) is removed
       // rather than charged. A gift with a choice is blocked whole, since the
-      // code would miss its other variants too.
+      // code would miss its other variants too. A VIP gift charged because the
+      // promo bar's code won over its code is settled first instead (see
+      // settleGiftClash).
+      const settled = await this.settleGiftClash(cart);
+      if (settled) {
+        cart = settled;
+        changed = true;
+      }
       const charged = {};
       (cart.items || []).forEach((line) => {
         if (!this.isGiftLine(line) || line.final_line_price <= 0) return;
@@ -5741,13 +5748,17 @@ class Sidecart {
   //   code goes back on, with a note if the typed code works (the promo code
   //   gives the better price) or the usual message if it doesn't apply at all
   //   (invalid, expired, or nothing in the cart it covers).
-  // A gift put in for the typed code (see addGiftForCode) goes with it.
+  // A gift put in for the typed code (see addGiftForCode) goes with it. A VIP
+  // scent gift's code applies to nothing until its scent is picked, so there's
+  // nothing to weigh yet: both codes stay, its card asks for the scent, and
+  // the pick settles them (see settleGiftClash).
   async settlePromoClash(code, promoCode, before, cart, giftAdded) {
     const find = (from, wanted) =>
       (from.discount_codes || []).find((entry) => String(entry.code).toUpperCase() === wanted.toUpperCase());
     const typed = find(cart, code);
     const promo = find(cart, promoCode);
     if (!typed || !promo || (typed.applicable && promo.applicable)) return;
+    if (!typed.applicable && this.giftChoiceCodes(this.pendingGiftChoices(cart)).includes(code.toUpperCase())) return;
     const others = (cart.discount_codes || [])
       .map((entry) => String(entry.code))
       .filter((existing) => ![code.toUpperCase(), promoCode.toUpperCase()].includes(existing.toUpperCase()));
@@ -5783,6 +5794,31 @@ class Sidecart {
     }
     this.pendingDiscountCode = null;
     this.setDiscountMessage(this.discountText('promoKeptMsg').replace('CODE', promo.code), 'info');
+  }
+
+  // A VIP gift that went in and came out charged because the promo bar's code
+  // is applied instead of the gift's code (they don't combine, and Shopify
+  // kept the one that saves more: e.g. the scent gift on a cart over about
+  // $88, picked after its code went on next to the promo code, typed or from
+  // an email link). That gift isn't misconfigured, so it isn't blocked (see
+  // syncGifts): its code is settled like one typed while the promo code is on
+  // (see settlePromoClash), so it comes off with its gift and the "better
+  // price" note shows, rather than its chip staying dimmed with no word why.
+  // The cart after, or null when there's no such gift.
+  async settleGiftClash(cart) {
+    const line = (cart.items || []).find(
+      (item) => this.isGiftLine(item) && this.isVipGiftValue(item.properties._gift) && item.final_line_price > 0
+    );
+    const row = line && this.vipRow(line.properties._gift);
+    const entry =
+      row && (cart.discount_codes || []).find((existing) => !existing.applicable && this.vipRowForCode(existing.code) === row);
+    const promoCode = entry && this.promoClash(cart, String(entry.code));
+    if (!promoCode) return null;
+    // Reported after the render if the code turns out not to apply on its own
+    // either (the usual message, see reportPendingDiscount).
+    this.pendingDiscountCode = String(entry.code);
+    await this.settlePromoClash(String(entry.code), promoCode, cart, cart, true);
+    return this.fetchCart();
   }
 
   removeDiscountCode(code) {
