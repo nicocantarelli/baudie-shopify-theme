@@ -10,6 +10,10 @@
   puts the code on the cart by itself once the cart can use it (see
   applyPromoCode in sections/sidecart.liquid).
 
+  Once Ends has passed it renders nothing, like the bar. A page rendered (or
+  cached) before then has the side cart's script hide the strip and take the
+  code it put on back off at the end.
+
   Render it in the side cart's top area, outside the regions a cart update
   re-renders (nothing in it depends on the cart).
 
@@ -26,6 +30,12 @@
   if settings.promo_bar_enabled
     if offer != blank or code != blank
       assign show_promo = true
+    endif
+    if end_seconds > 0
+      assign now_seconds = 'now' | date: '%s' | plus: 0
+      if now_seconds >= end_seconds
+        assign show_promo = false
+      endif
     endif
   endif
 -%}
