@@ -41,13 +41,23 @@
 
   {%- comment -%}
     The promo bar takes the announcement bar's place while it's enabled and
-    has a headline or an offer (Theme settings > Promo bar).
+    has a headline or an offer (Theme settings > Promo bar), until its Ends
+    time: from then on the announcement bar is back. A page rendered (or
+    cached) before the end hides its bar itself at the end (see the script in
+    snippets/promo-bar.liquid).
   {%- endcomment -%}
   {%- liquid
     assign show_promo_bar = false
     if settings.promo_bar_enabled
       if settings.promo_bar_headline != blank or settings.promo_bar_offer != blank
         assign show_promo_bar = true
+      endif
+      assign promo_bar_end_seconds = settings.promo_bar_end | strip | date: '%s' | plus: 0
+      if promo_bar_end_seconds > 0
+        assign promo_bar_now_seconds = 'now' | date: '%s' | plus: 0
+        if promo_bar_now_seconds >= promo_bar_end_seconds
+          assign show_promo_bar = false
+        endif
       endif
     endif
   -%}
