@@ -131,7 +131,11 @@ body {
   text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
-  transition: filter 0.2s ease, background-color 0.2s ease;
+  transition:
+    filter 0.25s ease,
+    background-color 0.2s ease,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
 }
 
 .button:focus-visible {
@@ -159,8 +163,140 @@ body {
   --button-background: var(--color-accent);
 }
 
-@media (hover: hover) {
-  .button:not(:disabled):hover {
+/* Hovers. Each kind of button has one effect, the same on every page:
+   - Lift and glow, for every .button unless it says otherwise (and
+     .hover-lift for a section's own buttons): it rises 2px and a pale pink
+     ring and a soft pink shadow bloom around it.
+   - Satin (.hover-satin), for a section's own call to action (the heroes,
+     Shop the scents, Shop all scents, Subscribe & save, the Subscribe
+     signups, the reviews' buttons) and the collection filters: a lighter
+     band flows through it for as long as the cursor stays.
+   - Spotlight (.hover-spotlight), for buttons that buy (Add to cart and
+     the Bundle and save card beside it, the sticky bar, Checkout): a soft
+     light sits under the cursor and follows it
+     (assets/button-spotlight.js passes the cursor's place).
+   Satin and Spotlight also work on a section's own buttons that aren't
+   .button; there the band is the button's text color, so a white-text
+   button gets a white sheen. The Klaviyo reviews' Write a review and Show
+   more get Satin by their own selector, since the app draws them and
+   they can't take the class. The effects play only with a mouse, so
+   phones keep their look, and people who turn off animations get a
+   darken instead. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:not(.hover-satin, .hover-spotlight):not(:disabled):hover,
+  .hover-lift:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 5px var(--color-panel),
+      0 12px 26px -10px color-mix(in srgb, var(--color-accent) 65%, transparent);
+  }
+
+  .button:not(.button--secondary, .hover-satin, .hover-spotlight):not(:disabled):hover {
+    filter: brightness(1.06) saturate(1.08);
+  }
+
+  /* Relative, unless the button is already placed another way (Product
+     details' button sits absolutely over its photo), so at no weight. */
+  :where(.hover-satin, .hover-spotlight, #klaviyo-product-reviews-wrapper .kl_reviews__button) {
+    position: relative;
+  }
+
+  .hover-satin,
+  .hover-spotlight,
+  #klaviyo-product-reviews-wrapper .kl_reviews__button {
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  /* Behind the label, over the button's own background. */
+  .hover-satin::before,
+  .hover-spotlight::before,
+  #klaviyo-product-reviews-wrapper .kl_reviews__button::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hover-satin {
+    --satin-band: color-mix(in srgb, currentColor 18%, transparent);
+    --satin-peak: color-mix(in srgb, currentColor 26%, transparent);
+  }
+
+  .button.hover-satin,
+  #klaviyo-product-reviews-wrapper .kl_reviews__button {
+    --satin-band: rgb(255 140 190 / 0.75);
+    --satin-peak: rgb(255 190 220 / 0.85);
+  }
+
+  .button--secondary.hover-satin {
+    --satin-band: var(--color-panel);
+    --satin-peak: #ffc8e4;
+  }
+
+  .hover-satin::before,
+  #klaviyo-product-reviews-wrapper .kl_reviews__button::before {
+    background: linear-gradient(
+      100deg,
+      transparent 0%,
+      transparent 30%,
+      var(--satin-band) 45%,
+      var(--satin-peak) 50%,
+      var(--satin-band) 55%,
+      transparent 70%,
+      transparent 100%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+    transition: opacity 0.3s ease;
+    animation: button-satin 1.8s linear infinite paused;
+  }
+
+  .hover-satin:not(:disabled):hover::before,
+  #klaviyo-product-reviews-wrapper .kl_reviews__button:hover::before {
+    opacity: 1;
+    animation-play-state: running;
+  }
+
+  .hover-spotlight {
+    --spot-color: rgb(255 255 255 / 0.42);
+  }
+
+  .button--secondary.hover-spotlight {
+    --spot-color: var(--color-panel);
+  }
+
+  .hover-spotlight::before {
+    background: radial-gradient(
+      circle 70px at var(--spot-x, 50%) var(--spot-y, 50%),
+      var(--spot-color),
+      transparent 100%
+    );
+    transition: opacity 0.25s ease;
+  }
+
+  .hover-spotlight:not(:disabled):hover::before {
+    opacity: 1;
+  }
+}
+
+@keyframes button-satin {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .button:not(:disabled):hover,
+  .hover-lift:not(:disabled):hover,
+  .hover-satin:not(:disabled):hover,
+  .hover-spotlight:not(:disabled):hover {
     filter: brightness(0.92);
   }
 
@@ -518,8 +654,11 @@ button.star-rating {
   transition: filter 0.2s ease !important;
 }
 
-#klaviyo-product-reviews-wrapper .kl_reviews__button:hover {
-  filter: brightness(0.92);
+/* Hover: Satin (see Hovers above); with animations turned off, a darken. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  #klaviyo-product-reviews-wrapper .kl_reviews__button:hover {
+    filter: brightness(0.92);
+  }
 }
 
 #klaviyo-product-reviews-wrapper .kl_reviews__button:focus-visible {

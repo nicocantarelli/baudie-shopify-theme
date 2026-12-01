@@ -57,11 +57,11 @@
         {%- if filter_labels.size > 0 -%}
           <div class="collection-grid__filters" role="group" aria-label="{{ 'sections.collection_grid.filter_label' | t }}">
             <div class="collection-grid__filters-row">
-              <button type="button" class="collection-grid__filter" aria-pressed="true" data-grid-filter="">
+              <button type="button" class="hover-satin collection-grid__filter" aria-pressed="true" data-grid-filter="">
                 {{- 'sections.collection_grid.filter_all' | t -}}
               </button>
               {%- for group_label in filter_labels -%}
-                <button type="button" class="collection-grid__filter" aria-pressed="false" data-grid-filter="{{ filter_handles[forloop.index0] }}">
+                <button type="button" class="hover-satin collection-grid__filter" aria-pressed="false" data-grid-filter="{{ filter_handles[forloop.index0] }}">
                   {{- group_label | escape -}}
                 </button>
               {%- endfor -%}
@@ -231,9 +231,22 @@
     outline-offset: 2px;
   }
 
-  @media (hover: hover) {
-    .collection-grid__filter[aria-pressed='false']:hover {
+  /* Hover: Satin (.hover-satin in assets/critical.css) in the white
+     buttons' pinks, only on the filters not picked. With animations
+     turned off, the blush from before. */
+  .hover-satin.collection-grid__filter {
+    --satin-band: var(--color-panel);
+    --satin-peak: #ffc8e4;
+  }
+
+  .collection-grid__filter[aria-pressed='true']::before {
+    display: none;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    .hover-satin.collection-grid__filter[aria-pressed='false']:hover {
       background: var(--color-blush);
+      filter: none;
     }
   }
 

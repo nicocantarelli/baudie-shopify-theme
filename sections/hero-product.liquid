@@ -225,7 +225,7 @@
       {% if section.settings.mobile_subtitle != blank %}
         <p class="hero-product__mobile-subtitle">{{ section.settings.mobile_subtitle }}</p>
       {% endif %}
-      <a href="{{ section.settings.mobile_button_url }}" class="button hero-product__mobile-button">
+      <a href="{{ section.settings.mobile_button_url }}" class="button hover-satin hero-product__mobile-button">
         <span>{{ section.settings.mobile_button_text }}</span>
       </a>
     </div>
@@ -422,7 +422,7 @@
               {%- comment -%} In stock, but not purchasable in this market/region {%- endcomment -%}
               <button
                 type="button"
-                class="button button--secondary hero-product__button hero-product__button--add"
+                class="button button--secondary hover-satin hero-product__button hero-product__button--add"
                 disabled
                 aria-disabled="true">
                 <span>{{ 'products.unavailable_region' | t }}</span>
@@ -436,7 +436,7 @@
                 <button
                   type="submit"
                   name="add"
-                  class="button button--secondary hero-product__button hero-product__button--add">
+                  class="button button--secondary hover-satin hero-product__button hero-product__button--add">
                   <svg
                     aria-hidden="true"
                     focusable="false"
@@ -458,7 +458,7 @@
             {%- endif -%}
             <a
               href="{{ product.url }}"
-              class="button button--solid hero-product__button hero-product__button--buy">
+              class="button button--solid hover-satin hero-product__button hero-product__button--buy">
               {{- 'products.view_product' | t -}}
             </a>
           </div>

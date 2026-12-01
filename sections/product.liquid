@@ -469,7 +469,7 @@
           %}
         {%- elsif current_variant.available == false -%}
           {%- comment -%} In stock, but not purchasable in this market/region {%- endcomment -%}
-          <button type="button" class="button product-main__button" disabled aria-disabled="true">
+          <button type="button" class="button hover-spotlight product-main__button" disabled aria-disabled="true">
             <span>{{ 'products.unavailable_region' | t }}</span>
           </button>
         {%- else -%}
@@ -507,7 +507,7 @@
                 </svg>
               </button>
             </div>
-            <button type="submit" name="add" class="button product-main__button">
+            <button type="submit" name="add" class="button hover-spotlight product-main__button">
               <span>{{ 'sections.product.add_to_cart' | t }}</span>
               {%- unless selected_allocation -%}
                 {%- comment -%}
@@ -790,7 +790,7 @@
                   </label>
                 {%- endfor -%}
               </fieldset>
-              <button type="submit" name="add" class="button product-main__button product-main__pair-button">
+              <button type="submit" name="add" class="button hover-spotlight product-main__button product-main__pair-button">
                 <span>{{ 'sections.product.add_to_cart' | t }}</span>
                 <span class="product-main__button-price">&nbsp;-&nbsp;<span data-pair-price>{{ pair_first.selected_or_first_available_variant.price | money_without_trailing_zeros }}</span></span>
               </button>
@@ -849,7 +849,7 @@
                   <p class="product-main__pair-text">{{ bundle_card_text }}</p>
                 {%- endif -%}
               </div>
-              <a href="{{ bundle_upsell_product.url }}" class="button product-main__button product-main__pair-button">
+              <a href="{{ bundle_upsell_product.url }}" class="button hover-spotlight product-main__button product-main__pair-button">
                 {{- bundle_card_button -}}
               </a>
             </div>

@@ -415,7 +415,7 @@
 </div>
 
 <div class="sidecart__actions sidecart__actions--single">
-  <a href="/checkout" class="button sidecart__btn sidecart__btn--primary" data-sidecart-checkout>
+  <a href="/checkout" class="button hover-spotlight sidecart__btn sidecart__btn--primary" data-sidecart-checkout>
     {{ 'sidecart.checkout' | t }}
   </a>
 </div>
@@ -2987,6 +2987,16 @@
   flex-shrink: 0;
   width: 11px;
   height: 11px;
+}
+
+/* Lift and glow at the circle's size: it keeps its drawer-color ring and
+   gets a smaller glow than a full-size button. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sidecart .button.sidecart-upsell__add:not(:disabled):hover {
+    box-shadow:
+      0 0 0 2px var(--sidecart-bg),
+      0 6px 14px -6px color-mix(in srgb, var(--color-accent) 65%, transparent);
+  }
 }
 
 /* A bigger tap area than the circle. */

@@ -95,17 +95,17 @@
         {%- endif -%}
 
         {%- if product == blank -%}
-          <button type="button" class="landing-hero__button landing-hero__button--add" disabled aria-disabled="true">
+          <button type="button" class="hover-satin landing-hero__button landing-hero__button--add" disabled aria-disabled="true">
             <span>{{ 'sections.product.add_to_cart' | t }}</span>
           </button>
         {%- elsif is_coming_soon or is_out_of_stock -%}
           {% render 'notify-me-form',
             variant: selected_variant,
-            button_class: 'landing-hero__button landing-hero__button--add'
+            button_class: 'hover-satin landing-hero__button landing-hero__button--add'
           %}
         {%- elsif selected_variant.available == false -%}
           {%- comment -%} In stock, but not purchasable in this market/region {%- endcomment -%}
-          <button type="button" class="landing-hero__button landing-hero__button--add" disabled aria-disabled="true">
+          <button type="button" class="hover-satin landing-hero__button landing-hero__button--add" disabled aria-disabled="true">
             <span>{{ 'products.unavailable_region' | t }}</span>
           </button>
         {%- else -%}
@@ -114,7 +114,7 @@
             <button
               type="submit"
               name="add"
-              class="landing-hero__button landing-hero__button--add">
+              class="hover-satin landing-hero__button landing-hero__button--add">
               <svg
                 aria-hidden="true"
                 focusable="false"
@@ -330,11 +330,7 @@
     flex-shrink: 0;
   }
 
-  .landing-hero__button:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-  }
-
+  /* Hover: Satin (.hover-satin in assets/critical.css). */
   .landing-hero__button:active {
     opacity: 0.8;
     transform: translateY(0);

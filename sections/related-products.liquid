@@ -153,7 +153,7 @@
                   {%- if pick_label != blank -%}
                     <a
                       href="{{ item.url }}"
-                      class="related-products__action-btn related-products__action-btn--buy"
+                      class="hover-lift related-products__action-btn related-products__action-btn--buy"
                       aria-label="{{ pick_label }}: {{ item.title }}">
                       {{ pick_label }}
                     </a>
@@ -163,7 +163,7 @@
                     <button
                       type="submit"
                       name="add"
-                      class="related-products__action-btn related-products__action-btn--add"
+                      class="hover-lift related-products__action-btn related-products__action-btn--add"
                       aria-label="{{ 'products.add_to_cart' | t }}: {{ item.title }}"
                       {% unless selected_variant.available %}disabled aria-disabled="true"{% endunless %}>
                       <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">

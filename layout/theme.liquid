@@ -23,6 +23,9 @@
     {% # Styled dropdowns (snippets/select-menu.liquid), which the cart drawer can render on any page %}
     <script src="{{ 'select-menu.js' | asset_url }}" defer></script>
 
+    {% # The light that follows the cursor on Spotlight buttons (.hover-spotlight in critical.css) %}
+    <script src="{{ 'button-spotlight.js' | asset_url }}" defer></script>
+
     {%- if settings.favicon != blank -%}
       <link
         rel="icon"

@@ -48,7 +48,7 @@
       <p class="about-hero__subheading">{{ section.settings.subheading }}</p>
     {%- endif -%}
     {%- if section.settings.button_label != blank -%}
-      <a class="about-hero__button" href="{{ section.settings.button_link | default: '#affiliate-signup' }}"{% if section.settings.button_link contains '://' %} target="_blank" rel="noopener"{% endif %}>{{ section.settings.button_label }}</a>
+      <a class="hover-satin about-hero__button" href="{{ section.settings.button_link | default: '#affiliate-signup' }}"{% if section.settings.button_link contains '://' %} target="_blank" rel="noopener"{% endif %}>{{ section.settings.button_label }}</a>
     {%- endif -%}
   </div>
 </section>
@@ -152,11 +152,7 @@
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.about-hero__button:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
+/* Hover: Satin (.hover-satin in assets/critical.css). */
 .about-hero__button:active {
   opacity: 0.8;
   transform: translateY(0);
