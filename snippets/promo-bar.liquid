@@ -13,7 +13,9 @@
   The countdown shows when Show the countdown is on and Ends has a date. It is
   worked out in Liquid, then the inline script right after the bar corrects it
   to the visitor's clock before first paint (Liquid's time can be cached) and
-  updates it once a minute. It holds at 00 00 00 once the end has passed.
+  updates it once a minute. The header leaves the bar out once Ends has
+  passed, and a page rendered (or cached) before then hides its bar at the
+  end by the same script, countdown or not.
 
   Render it inside .header-wrapper, before .header.
 
@@ -75,7 +77,7 @@
     {%- if settings.promo_bar_bg_color != blank %}--promo-bar-bg: {{ settings.promo_bar_bg_color }};{% endif -%}
     {%- if settings.promo_bar_text_color != blank %}--promo-bar-text: {{ settings.promo_bar_text_color }};{% endif -%}
   "
-  {% if show_countdown %}
+  {% if end_seconds > 0 %}
     data-end="{{ end_seconds | times: 1000 }}"
   {% endif %}>
   <a
@@ -134,8 +136,9 @@
   Inline so the countdown is right at first paint. data-end is the end as
   milliseconds, already parsed by Liquid, so no browser has to parse the
   setting's text itself (Safari rejects some formats Liquid accepts). The
-  minutes round up, so it reads 00 00 00 only once the end has passed, and it
-  updates when the shown minute changes. The ResizeObserver keeps
+  minutes round up, and it updates when the shown minute changes. Once the
+  end has passed the bar hides (no 00 00 00 left up, and no link to a code
+  that's over). The ResizeObserver keeps
   --total-header-height in step if the bar's height changes (the font
   loading, the text wrapping).
 {%- endcomment -%}
@@ -155,16 +158,22 @@
 
     function update() {
       clearTimeout(timer);
-      if (!bar.isConnected || numbers.length < 3 || !end) return;
+      if (!bar.isConnected || !end) return;
 
       var left = end - Date.now();
-      var minutes = left > 0 ? Math.ceil(left / 60000) : 0;
+      if (left <= 0) {
+        bar.hidden = true;
+        return;
+      }
 
-      numbers[0].textContent = pad(Math.floor(minutes / 1440));
-      numbers[1].textContent = pad(Math.floor((minutes % 1440) / 60));
-      numbers[2].textContent = pad(minutes % 60);
+      if (numbers.length >= 3) {
+        var minutes = Math.ceil(left / 60000);
+        numbers[0].textContent = pad(Math.floor(minutes / 1440));
+        numbers[1].textContent = pad(Math.floor((minutes % 1440) / 60));
+        numbers[2].textContent = pad(minutes % 60);
+      }
 
-      if (left > 0) timer = setTimeout(update, (left % 60000 || 60000) + 50);
+      timer = setTimeout(update, (left % 60000 || 60000) + 50);
     }
 
     function updateHeaderHeight() {

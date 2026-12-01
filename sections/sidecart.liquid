@@ -3783,6 +3783,7 @@ class Sidecart {
 
   async fetchCart() {
     const res = await fetch('/cart.js', { cache: 'no-store' });
+    this.noteServerTime(res);
     const cart = await res.json();
     this.lastCart = cart;
     this.lastCartFresh = true;
@@ -5174,7 +5175,14 @@ class Sidecart {
       // 4. Safety net: a gift must be free. One that isn't (the discount is
       // switched off, a VIP code doesn't cover that product, ...) is removed
       // rather than charged. A gift with a choice is blocked whole, since the
-      // code would miss its other variants too.
+      // code would miss its other variants too. A VIP gift charged because the
+      // promo bar's code won over its code is settled first instead (see
+      // settleGiftClash).
+      const settled = await this.settleGiftClash(cart);
+      if (settled) {
+        cart = settled;
+        changed = true;
+      }
       const charged = {};
       (cart.items || []).forEach((line) => {
         if (!this.isGiftLine(line) || line.final_line_price <= 0) return;
@@ -5674,6 +5682,8 @@ class Sidecart {
     }
     // Typed back in: the promo bar's code may go on by itself again.
     if (this.promoCodeTakenOff() === code.toUpperCase()) this.setPromoCodeTakenOff(null);
+    // Typed in, it's the customer's code now, not one this script put on.
+    if (this.promoCodeAuto() === code.toUpperCase()) this.setPromoCodeAuto(null);
     this.setDiscountMessage(null);
     this.setDiscountBusy(true);
     this.requestStructureRender();
@@ -5741,13 +5751,17 @@ class Sidecart {
   //   code goes back on, with a note if the typed code works (the promo code
   //   gives the better price) or the usual message if it doesn't apply at all
   //   (invalid, expired, or nothing in the cart it covers).
-  // A gift put in for the typed code (see addGiftForCode) goes with it.
+  // A gift put in for the typed code (see addGiftForCode) goes with it. A VIP
+  // scent gift's code applies to nothing until its scent is picked, so there's
+  // nothing to weigh yet: both codes stay, its card asks for the scent, and
+  // the pick settles them (see settleGiftClash).
   async settlePromoClash(code, promoCode, before, cart, giftAdded) {
     const find = (from, wanted) =>
       (from.discount_codes || []).find((entry) => String(entry.code).toUpperCase() === wanted.toUpperCase());
     const typed = find(cart, code);
     const promo = find(cart, promoCode);
     if (!typed || !promo || (typed.applicable && promo.applicable)) return;
+    if (!typed.applicable && this.giftChoiceCodes(this.pendingGiftChoices(cart)).includes(code.toUpperCase())) return;
     const others = (cart.discount_codes || [])
       .map((entry) => String(entry.code))
       .filter((existing) => ![code.toUpperCase(), promoCode.toUpperCase()].includes(existing.toUpperCase()));
@@ -5783,6 +5797,31 @@ class Sidecart {
     }
     this.pendingDiscountCode = null;
     this.setDiscountMessage(this.discountText('promoKeptMsg').replace('CODE', promo.code), 'info');
+  }
+
+  // A VIP gift that went in and came out charged because the promo bar's code
+  // is applied instead of the gift's code (they don't combine, and Shopify
+  // kept the one that saves more: e.g. the scent gift on a cart over about
+  // $88, picked after its code went on next to the promo code, typed or from
+  // an email link). That gift isn't misconfigured, so it isn't blocked (see
+  // syncGifts): its code is settled like one typed while the promo code is on
+  // (see settlePromoClash), so it comes off with its gift and the "better
+  // price" note shows, rather than its chip staying dimmed with no word why.
+  // The cart after, or null when there's no such gift.
+  async settleGiftClash(cart) {
+    const line = (cart.items || []).find(
+      (item) => this.isGiftLine(item) && this.isVipGiftValue(item.properties._gift) && item.final_line_price > 0
+    );
+    const row = line && this.vipRow(line.properties._gift);
+    const entry =
+      row && (cart.discount_codes || []).find((existing) => !existing.applicable && this.vipRowForCode(existing.code) === row);
+    const promoCode = entry && this.promoClash(cart, String(entry.code));
+    if (!promoCode) return null;
+    // Reported after the render if the code turns out not to apply on its own
+    // either (the usual message, see reportPendingDiscount).
+    this.pendingDiscountCode = String(entry.code);
+    await this.settlePromoClash(String(entry.code), promoCode, cart, cart, true);
+    return this.fetchCart();
   }
 
   removeDiscountCode(code) {
@@ -5853,6 +5892,7 @@ class Sidecart {
       body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error('cart/update failed: ' + res.status);
+    this.noteServerTime(res);
     const cart = await res.json();
     this.lastCart = cart;
     this.lastCartFresh = true;
@@ -5866,12 +5906,69 @@ class Sidecart {
   // code would knock that one out), no gift promo is running (codes come off
   // then, see syncGifts) and the customer hasn't taken it off in this tab.
   // snippets/sidecart-promo.liquid hands over the code and the promo's end.
-  // Once the promo has ended, a code Shopify no longer applies comes off
-  // quietly rather than staying as a dimmed chip, also after the bar is
-  // switched off: this browser remembers the code it saw on the bar.
+  // At the end (by the store's clock, see now) the strip goes, nothing is put
+  // on any more, and the code comes off quietly rather than staying as a
+  // dimmed chip: at once if this script put it on, otherwise (typed in, or
+  // from a link) once Shopify no longer applies it. That also works after
+  // the bar is switched off: this browser remembers the code it saw on the
+  // bar. A drawer left open over the end gets there by a timer.
   initPromoCode() {
     // A cart filled earlier gets the code (or loses an ended one) on load.
     if (this.promoSettings() || this.rememberedPromo()) this.enqueue(async () => {});
+  }
+
+  // Now in ms by the store's clock: the visitor's, corrected by the Date
+  // header of the last cart response (see noteServerTime), so the promo ends
+  // at the same moment as its discount whatever the device's clock says.
+  now() {
+    return Date.now() + (this.clockOffset || 0);
+  }
+
+  noteServerTime(res) {
+    const date = Date.parse((res && res.headers && res.headers.get('Date')) || '');
+    // The header is to the second: half a second in is the best guess.
+    if (date) this.clockOffset = date + 500 - Date.now();
+  }
+
+  // At the promo's end the strip and the bar at the top of the page go (the
+  // bar's own script goes by the device's clock, this by the store's), and a
+  // drawer left open goes through the steps again (see applyPromoCode). Set
+  // on every drain, so it follows the latest clock correction.
+  schedulePromoEnd(live) {
+    clearTimeout(this.promoEndTimer);
+    if (!live || !live.end) return;
+    const hide = () => {
+      const strip = this.sidecart.querySelector('.sidecart-promo');
+      if (strip) strip.hidden = true;
+      document.getElementById('PromoBar')?.setAttribute('hidden', '');
+    };
+    const left = live.end - this.now();
+    if (left <= 0) {
+      hide();
+      return;
+    }
+    this.promoEndTimer = setTimeout(() => {
+      hide();
+      this.enqueue(async () => {});
+    }, Math.min(left + 1000, 2147483647));
+  }
+
+  // The promo code this script put on the cart (upper case), or '': it comes
+  // off at the end even if Shopify would still apply it. One the customer
+  // typed in clears it.
+  promoCodeAuto() {
+    try {
+      return localStorage.getItem('baudie:promo-code-auto') || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  setPromoCodeAuto(code) {
+    try {
+      if (code) localStorage.setItem('baudie:promo-code-auto', String(code).toUpperCase());
+      else localStorage.removeItem('baudie:promo-code-auto');
+    } catch (e) {}
   }
 
   // The bar's { code, end } (end in ms, 0 without an end), or null while the
@@ -5925,9 +6022,10 @@ class Sidecart {
       const codes = (cart.discount_codes || []).map((entry) => String(entry.code));
       const upper = promo.code.toUpperCase();
       const entry = (cart.discount_codes || []).find((existing) => String(existing.code).toUpperCase() === upper);
-      const ended = !live || (promo.end > 0 && Date.now() >= promo.end);
+      const ended = !live || (promo.end > 0 && this.now() >= promo.end);
       const hasItems = (cart.item_count || 0) > 0;
       const oneTime = (cart.items || []).some((line) => !line.selling_plan_allocation && !this.isGiftLine(line));
+      this.schedulePromoEnd(live);
 
       if (entry) {
         // Shopify applied another code over it (they don't combine and that
@@ -5939,16 +6037,21 @@ class Sidecart {
           !entry.applicable &&
           oneTime &&
           (cart.discount_codes || []).some((other) => other !== entry && other.applicable);
-        // An empty cart applies no code, so that waits for something in it.
-        if ((ended && hasItems && !entry.applicable) || beaten) {
+        // Over: one this script put on comes off at once; another once
+        // Shopify no longer applies it (an empty cart applies no code, so
+        // that waits for something in it).
+        const over = ended && (this.promoCodeAuto() === upper || (hasItems && !entry.applicable));
+        if (over || beaten) {
           await this.updateCartDiscounts(codes.filter((code) => code.toUpperCase() !== upper));
           if (!live) this.rememberPromo(null);
           if (beaten) this.setPromoCodeTakenOff(promo.code);
+          this.setPromoCodeAuto(null);
           this.dirty = true;
           this.needsStructureRender = true;
         }
         return;
       }
+      this.setPromoCodeAuto(null); // the code is gone, however it went
       if (!live) {
         this.rememberPromo(null); // the bar is off and the code is gone: nothing left to do
         return;
@@ -5964,6 +6067,7 @@ class Sidecart {
         return;
       }
       await this.updateCartDiscounts([promo.code]);
+      this.setPromoCodeAuto(promo.code);
       this.dirty = true;
       this.needsStructureRender = true;
     } catch (err) {
